@@ -215,7 +215,7 @@ We then applied the same method to the first
 over a longer sequence.
 
 ![PCA of the first 200 positions](img/ex2_quest3.png)
-
+![PCA of the first 200 positions](img/ex2_nuage_200.png)
 
 #### Results
 
@@ -263,6 +263,151 @@ loss of information.
 
 ## Exercise 3 — Probabilities and Text Generation
 
+### Question 1 — Conditional Token Probabilities
+
+In this question, we used GPT2LMHeadModel to calculate the conditional probability of each observed token in the following sentence:
+
+"Artificial intelligence is fascinating."
+
+**Execution results:**
+
+| Position | Token | Probability |
+|---|---|---:|
+| 1 | `ificial` | 1.920e-05 |
+| 2 | ` intelligence` | 1.505e-01 |
+| 3 | ` is` | 1.955e-01 |
+| 4 | ` fascinating` | 6.504e-04 |
+| 5 | `.` | 1.773e-01 |
+
+The shape of the logits is `(1, 6, 50257)`, corresponding to one input sentence, six tokens and a vocabulary of 50,257 tokens.
+
+**Explanation of causal alignment:**
+
+GPT-2 is a causal language model, which means that it predicts each token based only on the preceding tokens. Therefore, the logits at position `t-1` represent the probability distribution for the token at position `t`. The first token is not evaluated because it has no preceding context in this experiment.
+
+**Observations:**
+
+The results show that some tokens are more predictable than others. For example, ` is` and ` intelligence` have relatively high probabilities, while `ificial` and ` fascinating` have much lower probabilities. This can be explained by the different possible continuations that the model has learned during training.
+
+**Execution screenshot:**
+
+![Conditional token probabilities](img/ex3_quest1.png)
+
+### Question 2 — Log-Probability and Perplexity
+
+We calculated the total log-probability and perplexity of the sentence using `torch.log_softmax()`.
+
+**Execution results:**
+
+| Metric | Value |
+|---|---:|
+| Number of evaluated tokens | 5 |
+| Total log-probability | -23.4549 |
+| Average negative log-probability | 4.6910 |
+| Perplexity | 108.9598 |
+
+**Interpretation:**
+
+Perplexity measures how well a language model predicts the tokens of a given sequence. A low perplexity means that the model assigns high probabilities to the observed tokens, while a high perplexity indicates greater uncertainty.
+
+In our experiment, we obtained a perplexity of approximately 109. This result can be partly explained by the very low probabilities assigned to the tokens `ificial` and ` fascinating`, as observed in Question 1. Even though the sentence is grammatically correct, the model can consider many other possible continuations.
+
+We used log-probabilities instead of directly multiplying probabilities to avoid numerical underflow and ensure numerical stability.
+
+**Execution screenshot:**
+
+![Perplexity results](img/ex3_quest2.png)
+
+### Question 3 — Comparison of English Sentences
+
+We compared the log-probability and perplexity of two sentences containing the same words but arranged in a different order.
+
+**Execution results:**
+
+| Sentence | Total log-probability | Perplexity |
+|---|---:|---:|
+| Artificial intelligence is fascinating. | -23.4549 | 108.9598 |
+| Artificial fascinating intelligence is. | -42.1646 | 4595.9294 |
+
+**Interpretation:**
+
+We observe that the grammatically correct sentence has a much lower perplexity than the incorrect sentence. The perplexity of the second sentence is approximately 42 times higher.
+
+This difference can be explained by the linguistic patterns learned by GPT-2 during training. The model has been exposed to many sentences following common English grammatical structures. As a result, it assigns higher probabilities to familiar word sequences and lower probabilities to unusual ones.
+
+Although both sentences contain the same words, changing their order significantly affects their predictability. This shows that GPT-2 takes the preceding context and word order into account when predicting the next token.
+
+**Execution screenshot:**
+
+![English sentence comparison](img/ex3_quest3.png)
+
+### Question 4 — Comparison with a French Sentence
+
+We evaluated the French sentence:
+
+"L'intelligence artificielle est fascinante."
+
+**Execution results:**
+
+| Metric | Value |
+|---|---:|
+| Number of tokens | 11 |
+| Number of evaluated tokens | 10 |
+| Total log-probability | -59.4815 |
+| Perplexity | 383.0429 |
+
+**Interpretation:**
+
+The French sentence has a higher perplexity than the correct English sentence (383.04 compared to 108.96), but a much lower perplexity than the grammatically incorrect English sentence (4595.93).
+
+This difference can be explained by the training data of GPT-2, which mainly consists of English text. The model is therefore more familiar with English vocabulary and grammatical structures.
+
+We also observe that the French sentence is divided into more tokens. For example, the words `artificielle` and `fascinante` are split into several sub-tokens. This may be related to the lower frequency of French words in the tokenizer's training data.
+
+However, perplexity comparisons between languages should be interpreted carefully because tokenization differs.
+
+**Execution screenshot:**
+
+![French sentence evaluation](img/ex3_quest4.png)
+
+### Question 5 — Top 10 Next-Token Predictions
+
+We used GPT-2 to predict the ten most probable tokens following the prefix:
+
+"Artificial intelligence is"
+
+**Execution results:**
+
+| Rank | Token | Probability |
+|---|---|---:|
+| 1 | `' a'` | 1.204e-01 |
+| 2 | `' the'` | 5.254e-02 |
+| 3 | `' not'` | 4.324e-02 |
+| 4 | `' an'` | 3.092e-02 |
+| 5 | `' now'` | 2.062e-02 |
+| 6 | `' one'` | 1.890e-02 |
+| 7 | `' also'` | 1.880e-02 |
+| 8 | `' already'` | 1.716e-02 |
+| 9 | `' becoming'` | 1.606e-02 |
+| 10 | `' just'` | 1.422e-02 |
+
+**Interpretation:**
+
+The predicted tokens are plausible because they can form grammatically correct and meaningful continuations of the given prefix. The most probable token is ` a`, with a probability of 12.04%.
+
+We also observe that all ten predicted tokens begin with a space, which is consistent with GPT-2's BPE tokenization mechanism studied in Exercise 1. No standalone punctuation or whitespace tokens appear among the ten predictions.
+
+These results show that GPT-2 does not predict a single fixed continuation but assigns a probability distribution to different possible next tokens.
+
+**Execution screenshot:**
+
+![Top 10 next-token predictions](img/ex3_quest5.png)
+
+### Conclusion
+
+In this exercise, we explored how GPT-2 assigns conditional probabilities to tokens and predicts possible continuations of a sentence. We also used log-probabilities and perplexity to evaluate different sentences.
+
+Our results show that word order, grammatical structure, language and tokenization influence the model's predictions. Finally, the next-token predictions helped us understand the probabilistic mechanism behind text generation in causal language models.
 ## Exercise 4 — Exploring Generation Methods
 
 ## Conclusion
